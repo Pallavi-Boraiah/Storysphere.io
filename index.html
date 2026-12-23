@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Visual Blog - Secure Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #f8f9fa; color: #333; min-height: 100vh; }
+        
+        /* Navigation */
+        .nav-bar { 
+            background: rgba(255, 255, 255, 0.95); 
+            backdrop-filter: blur(10px);
+            padding: 15px 40px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            position: fixed; 
+            top: 0; width: 100%; 
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .nav-bar h3 { font-family: 'Playfair Display', serif; font-size: 1.5rem; letter-spacing: 1px; }
+        .nav-bar button { 
+            background: #2d3748; color: white; border: none; padding: 10px 20px; 
+            border-radius: 30px; cursor: pointer; font-weight: 600; transition: all 0.3s; 
+        }
+        .nav-bar button:hover { background: #4a5568; transform: translateY(-2px); }
+
+        /* Dynamic Hero Section */
+        #hero-section {
+            height: 70vh;
+            width: 100%;
+            background-image: url('cover.jpg');
+            background-size: cover;
+            background-position: center;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            margin-bottom: 60px;
+        }
+        
+        .hero-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: 1;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            color: white;
+            padding: 20px;
+            max-width: 800px;
+        }
+
+        /* Inline Editable Text (Only active if logged in as Admin) */
+        .editable-text {
+            outline: none;
+            padding: 10px;
+            border-radius: 8px;
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+        .editable-text.admin-mode:hover, .editable-text.admin-mode:focus {
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.5);
+        }
+        
+        #hero-title { font-family: 'Playfair Display', serif; font-size: 4.5rem; font-weight: 600; margin-bottom: 15px; line-height: 1.2; }
+        #hero-subtitle { font-size: 1.2rem; font-weight: 300; letter-spacing: 1px; opacity: 0.9; }
+
+        /* Change Cover Button */
+        .change-bg-btn {
+            display: none; /* Hidden by default for public viewers */
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            z-index: 10;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(5px);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.4);
+            padding: 10px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .change-bg-btn:hover { background: rgba(255, 255, 255, 0.4); }
+
+        /* Container & Grid */
+        .container { max-width: 1250px; margin: 0 auto; padding: 20px; }
+        
+        .grid-posts { 
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 40px; 
+            padding-bottom: 80px;
+        }
+        
+        .post-card { 
+            background: white; border-radius: 16px; overflow: hidden; 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03); transition: all 0.4s ease; 
+            cursor: pointer; display: flex; flex-direction: column; 
+            border: 1px solid #f0f0f0;
+        }
+        .post-card:hover { transform: translateY(-10px); box-shadow: 0 15px 30px rgba(0,0,0,0.08); }
+        .post-card img { width: 100%; height: 260px; object-fit: cover; }
+        .post-content { padding: 30px; flex-grow: 1; }
+        .post-content h2 { font-family: 'Playfair Display', serif; font-size: 1.5rem; margin-bottom: 12px; color: #111; }
+        .post-content p { color: #666; font-size: 1rem; line-height: 1.6; }
+
+        /* Dashboard & Single Post Views */
+        #dashboard-view, #single-post-view { 
+            display: none; background: white; padding: 50px; border-radius: 16px; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.05); margin-top: 100px;
+        }
+        
+        /* Editor Forms */
+        .form-group { margin-bottom: 25px; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 10px; color: #444; }
+        .form-group input, .form-group textarea { 
+            width: 100%; padding: 15px; border: 1px solid #e2e8f0; 
+            border-radius: 8px; font-size: 1.05rem; transition: border-color 0.3s;
+        }
+        .form-group input:focus, .form-group textarea:focus { outline: none; border-color: #a0aec0; }
+        .form-group textarea { height: 300px; resize: vertical; line-height: 1.6; }
+        .save-btn { background: #2b6cb0; color: white; border: none; padding: 15px 30px; border-radius: 8px; font-size: 1.1rem; cursor: pointer; width: 100%; font-weight: bold; transition: background 0.3s; }
+        .save-btn:hover { background: #2c5282; }
+
+        .file-upload-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+        .file-upload-wrapper input[type=file] {
+            font-size: 100px;
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .file-upload-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: #edf2f7;
+            color: #4a5568;
+            border: 2px dashed #cbd5e0;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .file-upload-btn:hover { background: #e2e8f0; border-color: #a0aec0; }
+
+        /* Reading View Layout */
+        .post-layout-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 40px;
+        }
+
+        #single-image { width: 100%; height: 50vh; object-fit: cover; border-radius: 12px; margin-bottom: 25px; }
+        #single-title { font-family: 'Playfair Display', serif; font-size: 3rem; margin-bottom: 20px; color: #111; line-height: 1.2; }
+        #single-body { font-size: 1.15rem; line-height: 1.8; color: #333; white-space: pre-wrap; margin-bottom: 30px; }
+
+        .post-stats-bar {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+            padding: 15px 0;
+            border-top: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+            margin-bottom: 40px;
+            font-weight: 600;
+            color: #4a5568;
+        }
+        .post-stats-bar span { cursor: pointer; display: flex; align-items: center; gap: 8px; transition: color 0.2s; }
+        .post-stats-bar span:hover { color: #2b6cb0; }
+        .stat-like i { color: #f6ad55; }
+        .stat-love i { color: #e53e3e; }
+        .stat-repost { margin-left: auto; background: #edf2f7; padding: 6px 15px; border-radius: 20px; }
+
+        .comments-section h3 { font-size: 1.3rem; margin-bottom: 20px; }
+        .comment-item {
+            background: #f7fafc;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 4px solid #cbd5e0;
+        }
+        .comment-header { font-weight: 600; margin-bottom: 5px; display: flex; justify-content: space-between; }
+        .comment-input-box {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .comment-input-box input {
+            flex-grow: 1;
+            padding: 12px 15px;
+            border: 1px solid #cbd5e0;
+            border-radius: 8px;
+        }
+        .comment-input-box button {
+            background: #2b6cb0;
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .sidebar-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .sidebar-box h4 { margin-bottom: 15px; border-bottom: 2px solid #cbd5e0; padding-bottom: 8px; }
+        .sidebar-comment-preview {
+            font-size: 0.9rem;
+            margin-bottom: 12px;
+            color: #4a5568;
+        }
+
+        .top-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .btn-back { background: #edf2f7; color: #4a5568; border: none; padding: 10px 20px; border-radius: 30px; cursor: pointer; font-weight: 600; transition: background 0.3s; }
+        .btn-back:hover { background: #e2e8f0; }
+        
+        /* Admin action buttons (hidden by default for public viewers) */
+        .admin-only-actions { display: none; }
+
+        @media(max-width: 900px) {
+            .post-layout-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <input type="file" id="cover-file-input" accept="image/*" style="display: none;" onchange="handleCoverUpload(event)">
+
+    <!-- Sticky Navigation -->
+    <div class="nav-bar">
+        <h3 onclick="showView('grid-view-container')" style="cursor: pointer;">StorySphere</h3>
+        <div>
+            <button onclick="showView('grid-view-container')" style="background: transparent; color: #333; box-shadow: inset 0 0 0 1px #ddd; margin-right: 10px;">
+                <i class="fa-solid fa-house"></i> Home
+            </button>
+            <!-- Dynamic Auth Button -->
+            <button id="auth-nav-btn" onclick="handleAuthAction()">
+                <i class="fa-solid fa-lock"></i> Admin Login
+            </button>
+        </div>
+    </div>
+
+    <!-- 1. PUBLIC GRID VIEW -->
+    <div id="grid-view-container">
+        
+        <div id="hero-section">
+            <div class="hero-overlay"></div>
+            
+            <div class="hero-content">
+                <h1 id="hero-title" class="editable-text" contenteditable="false" spellcheck="false">
+                    Explore the World. Write the Story.
+                </h1>
+                <p id="hero-subtitle" class="editable-text" contenteditable="false" spellcheck="false">
+                    Welcome to my personal archive of travels, thoughts, and creative projects.
+                </p>
+            </div>
+            
+            <!-- Change cover button (Only shows when logged in as admin) -->
+            <button id="cover-change-btn" class="change-bg-btn" onclick="triggerCoverUpload()">
+                <i class="fa-regular fa-image"></i> Change cover
+            </button>
+        </div>
+
+        <div class="container">
+            <div id="grid-posts" class="grid-posts"></div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 2. EDITOR DASHBOARD VIEW (Admin Only) -->
+        <div id="dashboard-view">
+            <h2 id="form-title" style="margin-bottom: 30px; font-family: 'Playfair Display', serif; font-size: 2.5rem;">Create a New Blog Post</h2>
+            <div class="form-group">
+                <label>Post Title</label>
+                <input type="text" id="post-title" placeholder="Give your story a catchy title...">
+            </div>
+            
+            <div class="form-group">
+                <label>Story Cover Image (Upload from Local PC)</label>
+                <div class="file-upload-wrapper">
+                    <div class="file-upload-btn" id="file-label-text"><i class="fa-solid fa-upload"></i> Click to select image from your computer</div>
+                    <input type="file" id="post-image-file" accept="image/*" onchange="handlePostImageUpload(event)">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Your Story</label>
+                <textarea id="post-body" placeholder="Once upon a time..."></textarea>
+            </div>
+            <button id="save-post-btn" class="save-btn" onclick="savePost()">Publish Story</button>
+        </div>
+
+        <!-- 3. SINGLE POST READING VIEW -->
+        <div id="single-post-view">
+            <div class="top-actions">
+                <button class="btn-back" onclick="showView('grid-view-container')">&larr; Back to Home</button>
+                <!-- Edit & Delete buttons (Hidden unless logged in as admin) -->
+                <div id="post-admin-controls" class="admin-only-actions">
+                    <button id="edit-btn" class="btn-edit" style="background: #f6e05e; color: #744210; border: none; padding: 10px 20px; border-radius: 30px; cursor: pointer; font-weight: 600; margin-right: 10px;"><i class="fa-solid fa-pen-to-square"></i> Edit</button>
+                    <button id="delete-btn" class="btn-delete" style="background: #fc8181; color: white; border: none; padding: 10px 20px; border-radius: 30px; cursor: pointer; font-weight: 600;"><i class="fa-solid fa-trash"></i> Delete</button>
+                </div>
+            </div>
+            
+            <div class="post-layout-grid">
+                <div>
+                    <h1 id="single-title"></h1>
+                    <img id="single-image" src="" alt="Hero Image">
+                    <div id="single-body"></div>
+
+                    <div class="post-stats-bar">
+                        <span><i class="fa-solid fa-eye"></i> <span id="view-count">1678</span> Views</span>
+                        <span class="stat-like" onclick="incrementStat('likes')"><i class="fa-solid fa-thumbs-up"></i> <span id="like-count">152</span></span>
+                        <span class="stat-love" onclick="incrementStat('loves')"><i class="fa-solid fa-heart"></i> <span id="love-count">6</span></span>
+                        <span class="stat-repost" onclick="repostAlert()"><i class="fa-solid fa-rotate"></i> Repost</span>
+                    </div>
+
+                    <div class="comments-section">
+                        <h3>Comments</h3>
+                        <div id="comments-container"></div>
+                        <div class="comment-input-box">
+                            <input type="text" id="new-comment-input" placeholder="Add a comment...">
+                            <button onclick="addComment()">Post</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="sidebar-box" style="margin-bottom: 25px;">
+                        <img id="sidebar-thumb" src="" style="width: 100%; height: 150px; object-fit: cover; border-radius: 8px; margin-bottom: 15px;">
+                        <h4 id="sidebar-post-title">Featured Story</h4>
+                        <p style="font-size: 0.9rem; color: #666;">Quick sidebar highlights and widgets matching your layout design.</p>
+                    </div>
+
+                    <div class="sidebar-box">
+                        <h4><i class="fa-solid fa-comments"></i> Comment Stream</h4>
+                        <div id="sidebar-comments-list"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // CHANGE YOUR SECRET ADMIN PASSWORD HERE:
+        const ADMIN_PASSWORD = "admin123"; 
+
+        let isAdmin = sessionStorage.getItem('blogIsAdmin') === 'true';
+
+        const heroTitleEl = document.getElementById('hero-title');
+        const heroSubtitleEl = document.getElementById('hero-subtitle');
+        const heroSectionEl = document.getElementById('hero-section');
+
+        if(localStorage.getItem('myHeroTitle')) heroTitleEl.innerText = localStorage.getItem('myHeroTitle');
+        if(localStorage.getItem('myHeroSubtitle')) heroSubtitleEl.innerText = localStorage.getItem('myHeroSubtitle');
+        
+        const savedBg = localStorage.getItem('myHeroBg');
+        if(savedBg) {
+            heroSectionEl.style.backgroundImage = `url('${savedBg}')`;
+        } else {
+            heroSectionEl.style.backgroundImage = `url('cover.jpg')`;
+        }
+
+        // Apply Admin Permissions UI State on Load
+        updateAdminUI();
+
+        function updateAdminUI() {
+            const authBtn = document.getElementById('auth-nav-btn');
+            const coverBtn = document.getElementById('cover-change-btn');
+            const adminControls = document.querySelectorAll('.admin-only-actions');
+
+            if (isAdmin) {
+                authBtn.innerHTML = '<i class="fa-solid fa-lock-open"></i> Logout Admin';
+                authBtn.style.background = '#e53e3e';
+                coverBtn.style.display = 'block';
+                heroTitleEl.setAttribute('contenteditable', 'true');
+                heroSubtitleEl.setAttribute('contenteditable', 'true');
+                heroTitleEl.classList.add('admin-mode');
+                heroSubtitleEl.classList.add('admin-mode');
+                adminControls.forEach(el => el.style.display = 'block');
+            } else {
+                authBtn.innerHTML = '<i class="fa-solid fa-lock"></i> Admin Login';
+                authBtn.style.background = '#2d3748';
+                coverBtn.style.display = 'none';
+                heroTitleEl.setAttribute('contenteditable', 'false');
+                heroSubtitleEl.setAttribute('contenteditable', 'false');
+                heroTitleEl.classList.remove('admin-mode');
+                heroSubtitleEl.classList.remove('admin-mode');
+                adminControls.forEach(el => el.style.display = 'none');
+            }
+        }
+
+        function handleAuthAction() {
+            if (isAdmin) {
+                // Logout action
+                if(confirm("Log out of admin mode?")) {
+                    isAdmin = false;
+                    sessionStorage.setItem('blogIsAdmin', 'false');
+                    updateAdminUI();
+                    showView('grid-view-container');
+                }
+            } else {
+                // Login action
+                const pass = prompt("Enter Admin Password:");
+                if (pass === ADMIN_PASSWORD) {
+                    isAdmin = true;
+                    sessionStorage.setItem('blogIsAdmin', 'true');
+                    updateAdminUI();
+                    alert("Admin access granted!");
+                    // If currently on home, refresh view or open write form
+                    openNewPostForm();
+                } else if (pass !== null) {
+                    alert("Incorrect password!");
+                }
+            }
+        }
+
+        heroTitleEl.addEventListener('blur', () => {
+            if(isAdmin) localStorage.setItem('myHeroTitle', heroTitleEl.innerText);
+        });
+        heroSubtitleEl.addEventListener('blur', () => {
+            if(isAdmin) localStorage.setItem('myHeroSubtitle', heroSubtitleEl.innerText);
+        });
+
+        function triggerCoverUpload() {
+            if(isAdmin) document.getElementById('cover-file-input').click();
+        }
+
+        function handleCoverUpload(event) {
+            const file = event.target.files[0];
+            if (file && isAdmin) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    heroSectionEl.style.backgroundImage = `url('${e.target.result}')`;
+                    localStorage.setItem('myHeroBg', e.target.result);
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        let tempPostImageBase64 = 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=800&q=80';
+        function handlePostImageUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                document.getElementById('file-label-text').innerText = `Selected: ${file.name}`;
+                const reader = new FileReader();
+                reader.onload = function(e) { tempPostImageBase64 = e.target.result; };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        let blogPosts = JSON.parse(localStorage.getItem('myBlogPosts')) || [];
+        let currentEditingId = null;
+        let activePostId = null;
+
+        function showView(viewId) {
+            document.getElementById('grid-view-container').style.display = 'none';
+            document.getElementById('dashboard-view').style.display = 'none';
+            document.getElementById('single-post-view').style.display = 'none';
+            
+            document.getElementById(viewId).style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if(viewId === 'grid-view-container') renderGrid();
+        }
+
+        function openNewPostForm() {
+            if (!isAdmin) {
+                handleAuthAction();
+                return;
+            }
+            currentEditingId = null;
+            document.getElementById('form-title').innerText = "Write a New Story";
+            document.getElementById('save-post-btn').innerText = "Publish Story";
+            document.getElementById('post-title').value = '';
+            document.getElementById('post-body').value = '';
+            document.getElementById('file-label-text').innerHTML = '<i class="fa-solid fa-upload"></i> Click to select image from your computer';
+            document.getElementById('post-image-file').value = '';
+            tempPostImageBase64 = 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=800&q=80';
+            showView('dashboard-view');
+        }
+
+        function savePost() {
+            if(!isAdmin) return;
+            const title = document.getElementById('post-title').value;
+            const body = document.getElementById('post-body').value;
+
+            if (title.trim() === '' || body.trim() === '') {
+                alert('Please enter a title and some content!');
+                return;
+            }
+
+            if (currentEditingId) {
+                const postIndex = blogPosts.findIndex(p => p.id === currentEditingId);
+                if (postIndex > -1) {
+                    blogPosts[postIndex].title = title;
+                    if (tempPostImageBase64) blogPosts[postIndex].image = tempPostImageBase64;
+                    blogPosts[postIndex].body = body;
+                    blogPosts[postIndex].snippet = body.substring(0, 120) + '...';
+                }
+                currentEditingId = null; 
+            } else {
+                const newPost = {
+                    id: Date.now(),
+                    title: title,
+                    image: tempPostImageBase64,
+                    snippet: body.substring(0, 120) + '...',
+                    body: body,
+                    views: 1200,
+                    likes: 150,
+                    loves: 5,
+                    comments: [
+                        { author: "Top User", text: "Great post!" },
+                        { author: "Reader", text: "Interesting perspective!" }
+                    ]
+                };
+                blogPosts.unshift(newPost);
+            }
+
+            localStorage.setItem('myBlogPosts', JSON.stringify(blogPosts));
+            showView('grid-view-container');
+        }
+
+        function renderGrid() {
+            const gridContainer = document.getElementById('grid-posts');
+            gridContainer.innerHTML = ''; 
+
+            if (blogPosts.length === 0) {
+                gridContainer.innerHTML = '<div style="grid-column: 1/-1; text-align:center; padding: 40px;"><h2 style="color: #a0aec0;">Your creative canvas is empty.</h2><p style="color: #cbd5e0;">' + (isAdmin ? 'Click "Admin Login / Write Post" to add your first story.' : 'No stories published yet.') + '</p></div>';
+                return;
+            }
+
+            blogPosts.forEach(post => {
+                const card = document.createElement('div');
+                card.className = 'post-card';
+                card.onclick = () => openSinglePost(post.id);
+                
+                card.innerHTML = `
+                    <img src="${post.image}" alt="Thumbnail" loading="lazy">
+                    <div class="post-content">
+                        <h2>${post.title}</h2>
+                        <p>${post.snippet}</p>
+                    </div>
+                `;
+                gridContainer.appendChild(card);
+            });
+        }
+
+        function openSinglePost(postId) {
+            const post = blogPosts.find(p => p.id === postId);
+            if (post) {
+                activePostId = postId;
+                document.getElementById('single-image').src = post.image;
+                document.getElementById('single-title').innerText = post.title;
+                document.getElementById('single-body').innerText = post.body;
+                
+                document.getElementById('view-count').innerText = post.views || 1200;
+                document.getElementById('like-count').innerText = post.likes || 150;
+                document.getElementById('love-count').innerText = post.loves || 5;
+
+                document.getElementById('sidebar-thumb').src = post.image;
+                document.getElementById('sidebar-post-title').innerText = post.title;
+
+                renderComments(post);
+
+                if(isAdmin) {
+                    document.getElementById('edit-btn').onclick = () => loadEditForm(post.id);
+                    document.getElementById('delete-btn').onclick = () => deletePost(post.id);
+                }
+
+                showView('single-post-view');
+            }
+        }
+
+        function renderComments(post) {
+            const container = document.getElementById('comments-container');
+            const sidebarList = document.getElementById('sidebar-comments-list');
+            container.innerHTML = '';
+            sidebarList.innerHTML = '';
+
+            if(!post.comments) post.comments = [];
+
+            post.comments.forEach(c => {
+                container.innerHTML += `
+                    <div class="comment-item">
+                        <div class="comment-header"><span>${c.author}</span></div>
+                        <p>${c.text}</p>
+                    </div>
+                `;
+                sidebarList.innerHTML += `<div class="sidebar-comment-preview"><strong>${c.author}:</strong> ${c.text}</div>`;
+            });
+        }
+
+        function addComment() {
+            const input = document.getElementById('new-comment-input');
+            const text = input.value.trim();
+            if(!text) return;
+
+            const post = blogPosts.find(p => p.id === activePostId);
+            if(post) {
+                if(!post.comments) post.comments = [];
+                post.comments.push({ author: "Visitor", text: text });
+                localStorage.setItem('myBlogPosts', JSON.stringify(blogPosts));
+                input.value = '';
+                renderComments(post);
+            }
+        }
+
+        function incrementStat(type) {
+            const post = blogPosts.find(p => p.id === activePostId);
+            if(post) {
+                if(type === 'likes') {
+                    post.likes = (post.likes || 150) + 1;
+                    document.getElementById('like-count').innerText = post.likes;
+                } else if(type === 'loves') {
+                    post.loves = (post.loves || 5) + 1;
+                    document.getElementById('love-count').innerText = post.loves;
+                }
+                localStorage.setItem('myBlogPosts', JSON.stringify(blogPosts));
+            }
+        }
+
+        function repostAlert() {
+            alert("Post link copied to clipboard for social sharing!");
+        }
+
+        function loadEditForm(postId) {
+            if(!isAdmin) return;
+            const post = blogPosts.find(p => p.id === postId);
+            if (post) {
+                currentEditingId = postId;
+                document.getElementById('form-title').innerText = "Edit Story";
+                document.getElementById('save-post-btn').innerText = "Update Story";
+                document.getElementById('post-title').value = post.title;
+                document.getElementById('post-body').value = post.body;
+                
+                tempPostImageBase64 = post.image;
+                document.getElementById('file-label-text').innerText = 'Current story cover loaded (Click to replace)';
+                document.getElementById('post-image-file').value = '';
+                
+                showView('dashboard-view');
+            }
+        }
+
+        function deletePost(postId) {
+            if(!isAdmin) return;
+            if (confirm("Are you sure you want to delete this story? This cannot be undone.")) {
+                blogPosts = blogPosts.filter(p => p.id !== postId);
+                localStorage.setItem('myBlogPosts', JSON.stringify(blogPosts));
+                showView('grid-view-container'); 
+            }
+        }
+
+        showView('grid-view-container');
+    </script>
+</body>
+</html>
